@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDS 416 - Quiz Bank Self Test</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #f0f4f8; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            color: #2c3e50;
+        }
+        .quiz-container {
+            background-color: #ffffff;
+            width: 90%;
+            max-width: 700px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+        .quiz-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .quiz-header h1 {
+            font-size: 1.5rem;
+            color: #34495e;
+            margin-bottom: 5px;
+        }
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 15px;
+            font-weight: 600;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .option-btn {
+            padding: 15px 20px;
+            border: 2px solid #e0e6ed;
+            border-radius: 8px;
+            background-color: #fff;
+            font-size: 1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #34495e;
+            display: flex;
+            align-items: center;
+        }
+        .option-btn span.letter {
+            font-weight: bold;
+            margin-right: 15px;
+            background: #ecf0f1;
+            padding: 5px 12px;
+            border-radius: 6px;
+            color: #7f8c8d;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: #3498db;
+            background-color: #f7fbff;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.8;
+        }
+        .option-btn.correct {
+            background-color: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        .option-btn.correct span.letter {
+            background: #28a745;
+            color: white;
+        }
+        .option-btn.wrong {
+            background-color: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        .option-btn.wrong span.letter {
+            background: #dc3545;
+            color: white;
+        }
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        #next-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        #next-btn:hover { background-color: #2980b9; }
+        #next-btn:active { transform: scale(0.98); }
+        
+        /* Sonuç Ekranı */
+        #result-screen { display: none; text-align: center; padding: 20px 0; }
+        .result-icon { font-size: 4rem; margin-bottom: 15px; }
+        .score-text { font-size: 2.5rem; font-weight: bold; color: #2c3e50; margin: 20px 0; }
+        .score-subtext { font-size: 1.1rem; color: #7f8c8d; margin-bottom: 30px; }
+        .restart-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .restart-btn:hover { background-color: #27ae60; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div class="quiz-header" id="quiz-header">
+        <h1>EDS 416 - Quiz Bank</h1>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="progress-bar">
+            <span id="question-counter">Soru 1 / 63</span>
+            <span id="score-counter">Doğru: 0</span>
+        </div>
+        <div id="question-container">
+            <h2 class="question-text" id="question">Yükleniyor...</h2>
+            <div class="options" id="options">
+                </div>
+        </div>
+        <div class="controls">
+            <button id="next-btn">Sonraki Soru ➔</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <div class="result-icon" id="result-emoji">🏆</div>
+        <h2>Test Tamamlandı!</h2>
+        <div class="score-text"><span id="final-score">0</span> / <span id="total-questions">63</span></div>
+        <div class="score-subtext" id="score-message">Harika bir iş çıkardın!</div>
+        <button class="restart-btn" onclick="startQuiz()">Tekrar Çöz</button>
+    </div>
+</div>
+
+<script>
+    // PDF'ten çıkarılan tüm sorular ve cevap anahtarı
+    const questions = [
+        { q: "Which approach introduced the concept of 'one best way' to perform a task?", options: ["Human Relations", "Behavioral Science", "Scientific Management", "Post-Behavioral Science"], a: 2 },
+        { q: "The Hawthorne Studies demonstrated that:", options: ["Financial incentives are the best motivators", "Physical conditions determine productivity", "Human-social factors like belonging and morale drive productivity", "Strict supervision increases output"], a: 2 },
+        { q: "'Economic man' was replaced by 'Social man' in which approach?", options: ["Scientific Management", "Human Relations", "Behavioral Science", "Administrative Management"], a: 2 },
+        { q: "Which of Weber's bureaucracy characteristics prevents favoritism and nepotism?", options: ["Division of Labor", "Hierarchy of Authority", "Impersonality", "Competence"], a: 2 },
+        { q: "Theory X and Theory Y were developed by:", options: ["Abraham Maslow", "Frederick Herzberg", "Douglas McGregor", "Elton Mayo"], a: 2 },
+        { q: "The fusion process (individual remakes organization, organization remakes individual) belongs to:", options: ["Classical Theory", "Human Relations", "Behavioral Science Approach", "Post-Behavioral Science"], a: 2 },
+        { q: "Which era introduced 'school improvement, democratic community, and social justice'?", options: ["Classical", "Human Relations", "Behavioral Science", "Post-Behavioral Science"], a: 3 },
+        { q: "Henri Fayol identified management as a process with 5 functions. This process is:", options: ["Periodic", "Continuous", "Linear", "Static"], a: 1 },
+        { q: "The Human Relations approach used a ___ approach to gain cooperation.", options: ["Scientific", "Paternalistic", "Authoritarian", "Democratic"], a: 1 },
+        { q: "Systems Theory views schools as:", options: ["Bureaucracies", "Factories", "Learning organisms", "Closed systems"], a: 2 },
+        { q: "Nomothetic dimension refers to ___ while idiographic refers to ___", options: ["Individuals; institutions", "Institutions; individuals", "Tasks; relationships", "Structure; culture"], a: 1 },
+        { q: "Which is NOT a critique of Classical theories?", options: ["Ignores psychological factors", "Assumes financial incentives motivate", "Focuses on task over individual", "Too focused on employee satisfaction"], a: 3 },
+        { q: "The carrot and stick approach belongs to:", options: ["Human Relations", "Scientific Management", "Behavioral Science", "Post-Behavioral Science"], a: 1 },
+        { q: "System 4 (Participative Group) is based on: supportive relationships, group decision-making, and:", options: ["Strict rules", "High-performance goals", "Financial incentives", "Impersonality"], a: 1 },
+        { q: "What is the chronological order of administrative theories?", options: ["Human Relations -> Classical -> Behavioral -> Post-Behavioral", "Classical -> Behavioral -> Human Relations -> Post-Behavioral", "Classical -> Human Relations -> Behavioral -> Post-Behavioral", "Behavioral -> Classical -> Human Relations -> Post-Behavioral"], a: 2 },
+        { q: "Which principle states a subordinate should report to only ONE superior?", options: ["Scalar Principle", "Unity of Command", "Span of Management", "Chain of Command"], a: 1 },
+        { q: "Job enrichment differs from job enlargement by adding:", options: ["More routine tasks", "Administrative/decision-making activities", "More workers", "Physical workspace"], a: 1 },
+        { q: "In Etzioni's Compliance Theory, normative power uses:", options: ["Force and fear", "Remuneration", "Intrinsic/symbolic rewards", "Penalties"], a: 2 },
+        { q: "Which is NOT an element of creating organizational culture?", options: ["Values", "Heroes", "Orientation programs", "Communication networks"], a: 1 },
+        { q: "The correct order for maintaining organizational culture is:", options: ["Orientation -> Selection...", "Selection -> Orientation -> Job Mastery -> Rewards -> Adherence -> Role Models", "Role Models -> Selection...", "Values -> Heroes..."], a: 1 },
+        { q: "Organizational CULTURE is based in ___ while CLIMATE is based in ___", options: ["Psychology; sociology", "Sociology/anthropology; psychology", "Economics; politics", "History; science"], a: 1 },
+        { q: "A school described as 'tension-filled nightmare' with 'walking-on-eggs' strategies has which culture type?", options: ["Family Culture", "Machine Culture", "Cabaret Culture", "Little Shop of Horrors Culture"], a: 3 },
+        { q: "Precipitating pressure for culture change includes all EXCEPT:", options: ["Atypical performance", "Stakeholder pressure", "Staff selection", "Real or perceived crises"], a: 2 },
+        { q: "A healthy school (per Organizational Health Inventory) is assessed on three dimensions:", options: ["Structure, culture, climate", "Institutional, administrative, teacher", "Input, process, output", "Planning, organizing, controlling"], a: 1 },
+        { q: "Calculative involvement (low intensity, maximize personal gain) pairs with which power type?", options: ["Coercive", "Utilitarian", "Normative", "None"], a: 1 },
+        { q: "An OPEN climate is characterized by:", options: ["High apathy", "Energetic movement toward goals", "Rigid rules", "Top-down control"], a: 1 },
+        { q: "Staff authority is ___ in nature and cannot ___", options: ["Directive; advise", "Advisory; order", "Coercive; reward", "Legislative; plan"], a: 1 },
+        { q: "Motivation's three aspects are:", options: ["Effort, persistence, direction", "Planning, executing, evaluating", "Input, process, output", "Need, drive, satisfaction"], a: 0 },
+        { q: "ERG theory's key difference from Maslow is:", options: ["Has more levels", "Includes frustration-regression", "Is purely economic", "Has no hierarchy"], a: 1 },
+        { q: "In Herzberg's theory, salary is a:", options: ["Motivator", "Hygiene factor", "Both", "Neither"], a: 1 },
+        { q: "The opposite of satisfaction in Herzberg's model is:", options: ["Dissatisfaction", "No satisfaction", "Demotivation", "Frustration"], a: 1 },
+        { q: "McClelland's nAff (need for affiliation) may lead to difficulty in:", options: ["Making friends", "Task completion and directing work", "Achieving promotions", "Earning money"], a: 1 },
+        { q: "In Equity Theory, if an employee perceives their outcomes/inputs ratio is LESS than others', they feel:", options: ["Satisfied", "Overpaid inequity", "Underpaid inequity", "Neutral"], a: 2 },
+        { q: "Expectancy Theory's formula involves:", options: ["Needs x Drives x Satisfaction", "Expectancy x Instrumentality x Valence", "Input x Output x Feedback", "Goal x Effort x Reward"], a: 1 },
+        { q: "Procedural justice concerns fairness of:", options: ["How rewards are distributed", "The processes used to make decisions", "The quality of interpersonal treatment", "Salary levels"], a: 1 },
+        { q: "Goal-Setting Theory says that ___ goals lead to higher performance than 'do your best.'", options: ["Easy", "Vague", "Specific and challenging", "Group-oriented"], a: 2 },
+        { q: "Herzberg's research was conducted with:", options: ["Factory workers", "200 accountants and engineers", "School teachers", "Hospital staff"], a: 1 },
+        { q: "Which theory states that needs are LEARNED from culture, not innate?", options: ["Maslow's Hierarchy", "ERG Theory", "Learned Needs Theory (McClelland)", "Herzberg's Theory"], a: 2 },
+        { q: "Interactional justice refers to:", options: ["Fair pay", "Fair procedures", "Respectful, dignified treatment during communication", "Equal opportunity"], a: 2 },
+        { q: "Leadership involves influence, goal attainment, and:", options: ["Authority", "Force", "Followers", "Rules"], a: 2 },
+        { q: "The Ohio State Studies identified two dimensions:", options: ["Authoritarian and Democratic", "Initiating Structure and Consideration", "Production and Employee", "Task and Relationship"], a: 1 },
+        { q: "In Fiedler's theory, a HIGH LPC score indicates:", options: ["Task-motivated leader", "Relationship-motivated leader", "Authoritarian leader", "Laissez-faire leader"], a: 1 },
+        { q: "Path-Goal Theory includes all EXCEPT which leader behavior?", options: ["Directive", "Supportive", "Authoritarian", "Achievement-Oriented"], a: 2 },
+        { q: "In Situational Leadership (Hersey & Blanchard), a follower with HIGH ability but LOW willingness needs:", options: ["Telling", "Selling", "Participating", "Delegating"], a: 2 },
+        { q: "Reddin's 'Deserter' style is characterized by:", options: ["High task, low relationship", "Low task, low relationship", "High task, high relationship", "Low task, high relationship"], a: 1 },
+        { q: "According to Zaleznik, leaders advocate ___ while managers advocate ___", options: ["Stability; change", "Change; stability", "Rules; relationships", "Structure; flexibility"], a: 1 },
+        { q: "The Leadership Style Continuum ranges from:", options: ["Authoritarian to Democratic", "Boss-centered to Subordinate-centered", "Task to Relationship", "Directive to Participative"], a: 1 },
+        { q: "In Path-Goal Theory, 'locus of control' is a:", options: ["Environmental force", "Subordinate characteristic", "Leader behavior", "Organizational factor"], a: 1 },
+        { q: "The Michigan Studies identified:", options: ["Initiating Structure and Consideration", "Production-Centered and Employee-Centered", "Authoritarian, Democratic, Laissez-Faire", "Theory X and Theory Y"], a: 1 },
+        { q: "Fiedler's three situational variables are:", options: ["Task, relationship, effectiveness", "Leader-member relations, task structure, position power", "Ability, willingness, readiness", "Effort, performance, reward"], a: 1 },
+        { q: "A 'Benevolent Autocrat' in Reddin's model has:", options: ["High task, high relationship", "High task, low relationship", "Low task, high relationship", "Low task, low relationship"], a: 1 },
+        { q: "The functionalist perspective uses what analogy for society?", options: ["Machine", "Battlefield", "Human body", "Market"], a: 2 },
+        { q: "Sorting students into academic tracks is a mechanism of:", options: ["Functionalist perspective", "Conflict perspective", "Interactionist perspective", "Behavioral science"], a: 1 },
+        { q: "Manifest functions of schools are:", options: ["Unintended outcomes", "Hidden lessons about power", "Intended, obvious functions like acquiring knowledge", "Social reproduction"], a: 2 },
+        { q: "'Cultural capital' refers to:", options: ["Financial resources", "Knowledge and skills valued by schools", "Political power", "Physical infrastructure"], a: 1 },
+        { q: "Lareau's 'concerted cultivation' is practiced by:", options: ["Working-class families", "Poor families", "Middle-class families", "All families equally"], a: 2 },
+        { q: "The BIGGEST differences in childrearing in Lareau's study were across:", options: ["Race", "Social class", "Gender", "Religion"], a: 1 },
+        { q: "'Accomplishment of natural growth' produces a sense of:", options: ["Entitlement", "Constraint", "Achievement", "Power"], a: 1 },
+        { q: "The conflict perspective argues schools function to:", options: ["Create social harmony", "Reproduce social inequality", "Eliminate class differences", "Maximize individual potential"], a: 1 },
+        { q: "Interactionist theory focuses on:", options: ["Macro-level institutional analysis", "Economic distribution", "Micro-level meanings and interactions", "Legal frameworks"], a: 2 },
+        { q: "'Achievement gap = education debt' was reframed by:", options: ["Annette Lareau", "Gloria Ladson-Billings", "Max Weber", "Emile Durkheim"], a: 1 },
+        { q: "Hidden curriculum teaches students implicit lessons about:", options: ["Math and science", "Conformity, hierarchy, and power", "Creative thinking", "Individual expression"], a: 1 },
+        { q: "Ascribed characteristics are those that are:", options: ["Earned through effort", "Assigned at birth (race, gender, class)", "Learned in school", "Chosen by individuals"], a: 1 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const nextBtn = document.getElementById("next-btn");
+    const questionCounterEl = document.getElementById("question-counter");
+    const scoreCounterEl = document.getElementById("score-counter");
+    
+    const quizHeader = document.getElementById("quiz-header");
+    const quizScreen = document.getElementById("quiz-screen");
+    const resultScreen = document.getElementById("result-screen");
+
+    function startQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        resultScreen.style.display = "none";
+        quizHeader.style.display = "block";
+        quizScreen.style.display = "block";
+        updateScoreDisplay();
+        showQuestion();
+    }
+
+    function showQuestion() {
+        resetState();
+        let currentQuestion = questions[currentQuestionIndex];
+        
+        questionCounterEl.innerText = `Soru ${currentQuestionIndex + 1} / ${questions.length}`;
+        questionEl.innerText = `${currentQuestionIndex + 1}. ${currentQuestion.q}`;
+
+        const letters = ["A", "B", "C", "D"];
+
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement("button");
+            button.classList.add("option-btn");
+            button.dataset.index = index;
+            
+            // Şıkkın başına A, B, C, D ekliyoruz
+            button.innerHTML = `<span class="letter">${letters[index]}</span> ${option}`;
+            
+            button.addEventListener("click", selectAnswer);
+            optionsEl.appendChild(button);
+        });
+    }
+
+    function resetState() {
+        nextBtn.style.display = "none";
+        while (optionsEl.firstChild) {
+            optionsEl.removeChild(optionsEl.firstChild);
+        }
+    }
+
+    function selectAnswer(e) {
+        // Eğer span'a tıklandıysa, asıl butonu alıyoruz
+        const selectedBtn = e.target.closest('.option-btn');
+        if(!selectedBtn) return;
+
+        const selectedIndex = parseInt(selectedBtn.dataset.index);
+        const currentQuestion = questions[currentQuestionIndex];
+        
+        const isCorrect = selectedIndex === currentQuestion.a;
+
+        if (isCorrect) {
+            selectedBtn.classList.add("correct");
+            score++;
+            updateScoreDisplay();
+        } else {
+            selectedBtn.classList.add("wrong");
+            // Yanlış seçilirse doğruyu da göster
+            optionsEl.children[currentQuestion.a].classList.add("correct");
+        }
+
+        // Tıklandıktan sonra tüm butonları devre dışı bırak
+        Array.from(optionsEl.children).forEach(button => {
+            button.disabled = true;
+        });
+
+        // Soru numarasını kontrol et, eğer sondaysa butonu "Sonuçları Gör" yap
+        if (currentQuestionIndex === questions.length - 1) {
+            nextBtn.innerText = "Sonuçları Gör 🏆";
+        } else {
+            nextBtn.innerText = "Sonraki Soru ➔";
+        }
+        
+        nextBtn.style.display = "block";
+    }
+
+    function updateScoreDisplay() {
+        scoreCounterEl.innerText = `Doğru: ${score}`;
+    }
+
+    nextBtn.addEventListener("click", () => {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    });
+
+    function showResults() {
+        quizHeader.style.display = "none";
+        quizScreen.style.display = "none";
+        resultScreen.style.display = "block";
+        
+        document.getElementById("final-score").innerText = score;
+        document.getElementById("total-questions").innerText = questions.length;
+        
+        const scorePercentage = (score / questions.length) * 100;
+        const scoreMessage = document.getElementById("score-message");
+        const resultEmoji = document.getElementById("result-emoji");
+        
+        if(scorePercentage >= 90) {
+            scoreMessage.innerText = "Mükemmel! Bu dersi yalayıp yutmuşsun!";
+            resultEmoji.innerText = "🌟";
+        } else if (scorePercentage >= 70) {
+            scoreMessage.innerText = "Çok iyisin, finale/vizeye neredeyse hazırsın!";
+            resultEmoji.innerText = "👏";
+        } else if (scorePercentage >= 50) {
+            scoreMessage.innerText = "Fena değil, ama biraz daha tekrar fena olmaz.";
+            resultEmoji.innerText = "📚";
+        } else {
+            scoreMessage.innerText = "Moral bozmak yok! Notları tekrar gözden geçirmelisin.";
+            resultEmoji.innerText = "💪";
+        }
+    }
+
+    // Testi Başlat
+    startQuiz();
+</script>
+
+</body>
+</html>
